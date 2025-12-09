@@ -1,0 +1,158 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  passwordHash  String
+  name          String
+  role          String         @default("USER")
+  profiles      Profile[]
+  watchlists    Watchlist[]
+  likes         Like[]
+  views         View[]
+  ratings       Rating[]
+  subscription  Subscription?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Profile {
+  id        String   @id @default(cuid())
+  name      String
+  avatar    String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Genre {
+  id     String        @id @default(cuid())
+  name   String        @unique
+  movies MovieGenre[]
+}
+
+model Movie {
+  id            String        @id @default(cuid())
+  title         String
+  slug          String        @unique
+  description   String
+  year          Int
+  contentRating String
+  thumbnailUrl  String
+  bannerUrl     String
+  videoUrl      String
+  trailerUrl    String
+  durationMins  Int
+  type          String        @default("MOVIE")
+  isPremium     Boolean       @default(false)
+  seasons       Season[]
+  genres        MovieGenre[]
+  watchlists    Watchlist[]
+  likes         Like[]
+  ratings       Rating[]
+  views         View[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Season {
+  id          String    @id @default(cuid())
+  order       Int
+  title       String
+  movieId     String
+  movie       Movie     @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  episodes    Episode[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  @@unique([movieId, order])
+}
+
+model Episode {
+  id          String    @id @default(cuid())
+  order       Int
+  title       String
+  description String
+  videoUrl    String
+  durationMins Int
+  seasonId    String
+  season      Season    @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  @@unique([seasonId, order])
+}
+
+model MovieGenre {
+  movieId String
+  genreId String
+  movie   Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  genre   Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, genreId])
+}
+
+model Watchlist {
+  id        String   @id @default(cuid())
+  userId    String
+  movieId   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([userId, movieId])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  movieId   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([userId, movieId])
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  userId    String
+  movieId   String
+  value     Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([userId, movieId])
+}
+
+model View {
+  id          String   @id @default(cuid())
+  userId      String
+  movieId     String
+  positionSec Int      @default(0)
+  completed   Boolean  @default(false)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie       Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@unique([userId, movieId])
+}
+
+model Subscription {
+  id                 String              @id @default(cuid())
+  userId             String              @unique
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status             String              @default("INACTIVE")
+  plan               String
+  stripeCustomerId   String?
+  stripeSubscriptionId String?
+  currentPeriodEnd   DateTime?
+  trialEndsAt        DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+}
+
